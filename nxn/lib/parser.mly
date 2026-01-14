@@ -105,7 +105,10 @@ file:
 
 entities:
     | FN n=id; LPAREN a=seplist(COMMA,args); RPAREN t=rtypes; b=blocks; {
-        Ast.Function {name=n; args=a; type'=t; block=b; pos=(pos $loc)} }
+        Ast.Function {
+            name=n; args=a;
+            type'=(Ast.FunctionType{args=(List.map (fun var -> match var with | Ast.Var v -> v.type' | Ast.NoneVar -> Ast.NoneType) a); type'=t});
+            block=b; pos=(pos $loc)} }
 
 blocks:
     | LBRACE s=list(stmts); RBRACE {

@@ -4,6 +4,7 @@ let write = print_endline
 let fail = failwith
 
 module Failure = struct
+  let warn loc x = write @@ "Warning: " ^ x ^ sp ^ paren loc
   let todo loc x = fail @@ "Not yet implemented: " ^ x ^ sp ^ paren loc
   let never loc x = fail @@ "Unreachable code executed: " ^ x ^ sp ^ paren loc
   let error loc x = fail @@ "Error: " ^ x ^ sp ^ paren loc
