@@ -9,6 +9,6 @@ pub fn main() !void {
 
     const leaked = gpa.detectLeaks();
     if (leaked) {
-        std.debug.print("Has memory leaks\n", .{});
+        std.debug.print("Has memory leaks!\n", .{});
     }
 }
