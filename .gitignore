@@ -2,6 +2,8 @@
 .ignore.*
 
 # basic files and folders
+**/.zig-cache/**
+**/zig-out/**
 **/_build/**
 **/build/**
 
