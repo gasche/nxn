@@ -6,6 +6,7 @@
 **/zig-out/**
 **/_build/**
 **/build/**
+**/doc/**
 
 # files created during compilation
 *.opam
@@ -13,3 +14,6 @@
 *.o
 *.bc
 *.s
+
+# files and folders in this project
+nxn/test/stress/tests/**

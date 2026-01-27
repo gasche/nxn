@@ -1,12 +1,35 @@
 const std = @import("std");
 const lib = @import("lib.zig");
 
-pub fn compile(all: std.mem.Allocator, filename: []const u8) !void {
-    const code = try std.fs.cwd().readFileAlloc(all, filename, 10e6);
-    defer all.free(code);
+pub const Config = struct {
+    mode: lib.lexer.Mode,
+    debug: bool,
+    max_file_size: usize,
+};
 
-    const tokens = try lib.lexer.tokenize(all, code, .Standard);
-    defer tokens.deinitConst(all);
+pub fn usage() void {
+    std.debug.print(
+        \\ NxN: An elegant systems programming language.
+        \\
+        \\ Usage: nxn [OPTIONS] FILE.nxn
+        \\
+        \\ OPTIONS:
+        \\    Nothing for now.
+        \\
+        \\ FILE:
+        \\    An ASCII file with .nxn extension.
+        \\
+    , .{});
+}
 
-    lib.ignore(.{tokens});
+pub fn compile(mem: std.mem.Allocator, cfg: Config, filename: []const u8) !void {
+    const code = try std.fs.cwd().readFileAlloc(mem, filename, cfg.max_file_size);
+    defer mem.free(code);
+
+    const tokens = try lib.lexer.tokenize(mem, cfg, code);
+    defer tokens.deinitConst(mem);
+
+    const ast = try lib.parser.parse(mem, code, tokens);
+
+    lib.ignore(.{ tokens, ast });
 }

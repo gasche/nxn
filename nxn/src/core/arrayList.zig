@@ -6,6 +6,10 @@ pub fn ArrayList(comptime T: type) type {
 
         const Self = @This();
 
+        pub fn items(self: Self) []const T {
+            return self.array.items;
+        }
+
         pub fn init(allocator: std.mem.Allocator) Self {
             return Self{ .array = std.ArrayList(T).init(allocator) };
         }

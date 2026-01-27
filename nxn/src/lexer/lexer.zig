@@ -8,9 +8,10 @@ pub const Mode = enum {
     Standard,
 };
 
-pub fn tokenize(all: std.mem.Allocator, text: []const u8, mode: Mode) !lib.ArrayList(Token) {
-    var tokens = try lib.ArrayList(Token).initCapacity(all, 1000);
-    errdefer tokens.deinit(all);
+pub fn tokenize(mem: std.mem.Allocator, cfg: lib.Config, text: []const u8) !lib.MultiArrayList(Token) {
+    var tokens = try lib.MultiArrayList(Token).initCapacity(mem, text.len / 3);
+    const allocated = tokens.capacity();
+    errdefer tokens.deinit(mem);
 
     var iline: usize = 1;
     var iword: usize = 1;
@@ -23,29 +24,54 @@ pub fn tokenize(all: std.mem.Allocator, text: []const u8, mode: Mode) !lib.Array
             iword = 1;
         }
 
-        const token, const rest = try nextToken(code, iline, ichar, mode);
+        // Tokenize next token
+        const token, const rest = try nextToken(text, code, iline, ichar, cfg.mode);
         if (token.kind != TokenKind.None and token.kind != TokenKind.White) {
-            try tokens.append(all, token);
+            try tokens.append(mem, token);
             iword += 1;
-        } else if (token.kind == TokenKind.None) {
-            std.debug.print(
-                "Unknown token! (At Line: {}, Token: {})\n",
-                .{ iline, iword },
-            );
-            @panic("Unknown token!");
         }
 
+        // Report lexer errors
+        if (token.kind == TokenKind.None) {
+            var buf1: [128]u8 = undefined;
+            try lib.errorx.writeError(
+                try std.fmt.bufPrint(
+                    &buf1,
+                    "Unknown token. (At Line: {}, Token: {})\n",
+                    .{ iline, iword },
+                ),
+            );
+            try lib.errorx.panic(text, iline, "Unknown token found by lexer.");
+        }
+
+        // Update state
         ichar += token.len();
         code = rest;
+    }
+
+    // Append End of File token to the end
+    const eof = Token{
+        .kind = .Eof,
+        .span = [2]u32{ @truncate(text.len), @truncate(text.len + 1) },
+        .line = @truncate(iline),
+    };
+    try tokens.append(mem, eof);
+
+    // Verify that memory was not reallocated while lexing.
+    if (cfg.debug) {
+        if (allocated != tokens.capacity()) {
+            @panic("Memory allocated was not enough for lexer.");
+        }
     }
 
     return tokens;
 }
 
-pub fn nextToken(code: []const u8, iline: usize, ichar: usize, mode: Mode) !struct { Token, []const u8 } {
+pub fn nextToken(text: []const u8, code: []const u8, iline: usize, ichar: usize, mode: Mode) !struct { Token, []const u8 } {
     const span1 = [2]u32{ @truncate(ichar), @truncate(ichar + 1) };
     const span2 = [2]u32{ @truncate(ichar), @truncate(ichar + 2) };
     const span3 = [2]u32{ @truncate(ichar), @truncate(ichar + 3) };
+    const span4 = [2]u32{ @truncate(ichar), @truncate(ichar + 4) };
     const span6 = [2]u32{ @truncate(ichar), @truncate(ichar + 6) };
 
     const a = nextChar(code, 0);
@@ -64,10 +90,7 @@ pub fn nextToken(code: []const u8, iline: usize, ichar: usize, mode: Mode) !stru
         },
         '\r' => {
             // Ensure only LF are used. Not CR or CRLF!
-            if (mode == .Standard) {
-                @panic("Carraige Returns (\\r) can not be used for new lines. Use Line Feeds (\\n)!");
-            }
-            token.kind = TokenKind.White;
+            try lib.errorx.panic(text, iline, "Carraige Returns (\\r) can not be used for new lines. Use Line Feeds (\\n)!");
         },
         '\n' => {
             // Ensure only tabs are used for indentation!
@@ -85,19 +108,21 @@ pub fn nextToken(code: []const u8, iline: usize, ichar: usize, mode: Mode) !stru
                         token.kind = TokenKind.White;
                         continue;
                     } else if (x == ' ') {
-                        @panic("Spaces can not be used for indentation. Use Tabs (\\t)!");
+                        try lib.errorx.panic(text, iline, "Spaces can not be used for indentation. Use Tabs (\\t)!");
                     } else {
                         token.span[1] = @truncate(ichar + i); // Advance and skip tokens
                         token.kind = TokenKind.White;
                         break;
                     }
                 }
+            } else {
+                token.kind = TokenKind.White;
             }
         },
         '\t' => {
             // Ensure only spaces are used for allignment!
             if (mode == .Standard) {
-                @panic("Tabs can not be used for allignment. Use Spaces!");
+                try lib.errorx.panic(text, iline, "Tabs can not be used for allignment. Use Spaces!");
             }
             token.kind = TokenKind.White;
         },
@@ -108,7 +133,10 @@ pub fn nextToken(code: []const u8, iline: usize, ichar: usize, mode: Mode) !stru
             }
         },
         'i' => {
-            if (a == 'i' and b == 'n' and c == 't' and isdel(d)) {
+            if (a == 'i' and b == 'c' and c == 'e' and isdel(d)) {
+                token.kind = TokenKind.Ice;
+                token.span = span3;
+            } else if (a == 'i' and b == 'n' and c == 't' and isdel(d)) {
                 token.kind = TokenKind.Int;
                 token.span = span3;
             }
@@ -120,7 +148,10 @@ pub fn nextToken(code: []const u8, iline: usize, ichar: usize, mode: Mode) !stru
             }
         },
         'm' => {
-            if (a == 'm' and b == 'u' and c == 't' and isdel(d)) {
+            if (a == 'm' and b == 'u' and c == 't' and d == '&') {
+                token.kind = TokenKind.MutAmpersand;
+                token.span = span4;
+            } else if (a == 'm' and b == 'u' and c == 't' and isdel(d)) {
                 token.kind = TokenKind.Mut;
                 token.span = span3;
             }
@@ -138,11 +169,37 @@ pub fn nextToken(code: []const u8, iline: usize, ichar: usize, mode: Mode) !stru
             }
         },
 
+        '!' => {
+            token.kind = TokenKind.Exclamation;
+        },
         ';' => {
             token.kind = TokenKind.Semicolon;
         },
+        '&' => {
+            token.kind = TokenKind.Ampersand;
+        },
+        '\\' => {
+            token.kind = TokenKind.BackSlash;
+        },
+        '?' => {
+            token.kind = TokenKind.Question;
+        },
         ',' => {
             token.kind = TokenKind.Comma;
+        },
+        '#' => {
+            token.kind = TokenKind.Hash;
+        },
+        '.' => {
+            if (a == '.' and b == '.' and c == '=') {
+                token.kind = TokenKind.DotDotEq;
+                token.span = span3;
+            } else if (a == '.' and b == '.') {
+                token.kind = TokenKind.DotDot;
+                token.span = span2;
+            } else {
+                token.kind = TokenKind.Dot;
+            }
         },
         '=' => {
             if (a == '=' and b == '=') {
@@ -166,7 +223,17 @@ pub fn nextToken(code: []const u8, iline: usize, ichar: usize, mode: Mode) !stru
             token.kind = TokenKind.Star;
         },
         '/' => {
-            token.kind = TokenKind.Slash;
+            if (a == '/' and b == '/' and c == '/') {
+                const iend = std.mem.indexOfScalar(u8, code, '\n') orelse code.len;
+                token.kind = TokenKind.Document;
+                token.span[1] = @truncate(ichar + iend);
+            } else if (a == '/' and b == '/') {
+                const iend = std.mem.indexOfScalar(u8, code, '\n') orelse code.len;
+                token.kind = TokenKind.Comment;
+                token.span[1] = @truncate(ichar + iend);
+            } else {
+                token.kind = TokenKind.Slash;
+            }
         },
 
         '(' => {
