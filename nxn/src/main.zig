@@ -23,7 +23,7 @@ pub fn main() !void {
         const cfg = nxn.Config{
             .mode = .Standard,
             .debug = true,
-            .max_file_size = 20e6,
+            .max_file_size = 100e6,
         };
         break :x .{ cfg, file };
     };

@@ -13,11 +13,11 @@ pub fn usage() void {
         \\
         \\ Usage: nxn [OPTIONS] FILE.nxn
         \\
-        \\ OPTIONS:
-        \\    Nothing for now.
-        \\
         \\ FILE:
         \\    An ASCII file with .nxn extension.
+        \\
+        \\ OPTIONS:
+        \\    Nothing for now.
         \\
     , .{});
 }

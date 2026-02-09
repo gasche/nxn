@@ -1,10 +1,22 @@
+EXE=./zig-out/bin/nxn
+
+# Number of functions and statements to generate for stress tests
+N ?= 1
+M ?= 10
+
 all:
 	zig build
+safe:
+	zig build --release=safe
+
 run:
 	zig build run -- wtf.nxn
+clean:
+	rm zig-out/ .zig-cache/ -rf
+
 test:
 	zig build test
 bench:
-	time zig build run -- test/stress/tests/001.nxn
-clean:
-	rm zig-out/ .zig-cache/ -rf
+	@zig run test/stress/utils/genStressTests.zig -- $(N) $(M)
+stress:
+	time ${EXE} test/stress/tests/million.nxn

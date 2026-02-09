@@ -324,6 +324,18 @@ fn parseCompoundExpr(mem: std.mem.Allocator, c: *Context, bp: u8) anyerror!void 
             const expr = try parseExpr(mem, c, bp);
             lib.ignore(.{ op, expr }); // TODO: Unary operators
         },
+        .Mut => {
+            switch (c.p.peekKind().?) {
+                .Ampersand => {
+                    try lib.errorx.panic(c.p.text, c.p.curr().line, //
+                        "Incorrect use of mut in expression. Did you mean to use mut&? If so, remove space between mut and &.");
+                },
+                else => {
+                    try lib.errorx.panic(c.p.text, c.p.curr().line, //
+                        "Incorrect use of mut in expression.");
+                },
+            }
+        },
         // Structs and tuples
         .Dot => {
             try c.p.skipToken(.Dot);
