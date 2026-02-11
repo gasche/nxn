@@ -58,7 +58,7 @@ let emsg file pos msg =
 
 (** Parse nxn code and create AST *)
 let parse code file =
-  let buf = Lexing.from_string code in
+  let buf = Lexing.from_string ~with_positions:false code in
   let ast =
     let epos (buf : Lexing.lexbuf) =
       let lnum = buf.lex_curr_p.pos_lnum in
