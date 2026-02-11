@@ -2,7 +2,8 @@
  (modules lexer))
 
 (menhir
- (modules parser))
+ (modules parser)
+ (flags -O 2))
 
 ; Silence annoying warnings.
 ; + Use -26-27 to silence unused variable warnings
