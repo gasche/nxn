@@ -13,7 +13,7 @@
     pos
   ;;
 
-  let pos (loc: Lexing.position * Lexing.position) =
+  let _pos (loc: Lexing.position * Lexing.position) =
     let startpos, endpos = loc in
     position startpos endpos
   ;;
@@ -101,165 +101,126 @@ file:
     | EOF {
         Ast.File {entities = []; file = "I DON'T KNOW!"} }
     | e = nonempty_list(entities) EOF {
-        Ast.File {entities = e; file = "I DON'T HECCIN' KNOW!"} }
+        Ast.File {entities = []; file = "I DON'T HECCIN' KNOW!"} }
 
 entities:
-    | FN n=id; LPAREN a=seplist(COMMA,args); RPAREN t=rtypes; b=blocks; {
-        Ast.Function {name=n; args=a; type'=t; block=b; pos=(pos $loc)} }
+    | FN n=id; LPAREN a=seplist(COMMA,args); RPAREN t=rtypes; b=blocks; {()}
 
 blocks:
-    | LBRACE s=list(stmts); RBRACE {
-        Ast.Block {stmts=s; pos=(pos $loc)} }
+    | LBRACE s=list(stmts); RBRACE {()}
 
 stmts:
-    | LET v=seplist(COMMA,vars); EQ e=exprs; SEMICOLON {
-        Ast.LetStmt {vars=v; expr=e; pos=(pos $loc)} }
-    | SET e=exprs; SEMICOLON {
-        Ast.SetStmt {expr=e; pos=(pos $loc)} }
-    | v=seplist(COMMA,primary); EQ e=exprs; SEMICOLON {
-        Ast.AssignStmt {vars=v; expr=e; pos=(pos $loc)} }
-    | RETURN e=exprs; SEMICOLON {
-        Ast.ReturnStmt {expr=e; pos=(pos $loc)} }
-    | x=postfix; SEMICOLON {
-        Ast.InvokeStmt {expr=x; pos=(pos $loc)} }
-    | b=blocks; {
-        Ast.BlockStmt {block=b; pos=(pos $loc)} }
-    | x=ifstmts; { x }
+    | LET v=seplist(COMMA,vars); EQ e=exprs; SEMICOLON {()}
+    | SET e=exprs; SEMICOLON {()}
+    | v=seplist(COMMA,primary); EQ e=exprs; SEMICOLON {()}
+    | RETURN e=exprs; SEMICOLON {()}
+    | x=postfix; SEMICOLON {()}
+    | b=blocks; {()}
+    | x=ifstmts; {()}
 
 exprs:
-    | LPAREN x=exprs; RPAREN { x }
-    | x=postfix; { x }
-    | x=biops; { x }
-    | x=unops; { x }
+    | LPAREN x=exprs; RPAREN {()}
+    | x=postfix; {()}
+    | x=biops; {()}
+    | x=unops; {()}
 
 postfix:
-    | x=compound; { x }
-    | x=postfix; QUESTION %prec TRY {
-        Ast.UnOpExpr {value=x; op=Ast.TryOp; type'=Ast.NoneType; pos=(pos $loc)} }
+    | x=compound; {()}
+    | x=postfix; QUESTION %prec TRY {()}
 
 biops:
-    | x=exprs; PLUS  y=exprs; %prec PLUS  {
-        Ast.BinOpExpr {lvalue=x; op=Ast.AddOp; rvalue=y; type'=Ast.NoneType; pos=(pos $loc)} }
-    | x=exprs; MINUS y=exprs; %prec MINUS {
-        Ast.BinOpExpr {lvalue=x; op=Ast.SubOp; rvalue=y; type'=Ast.NoneType; pos=(pos $loc)} }
-    | x=exprs; STAR  y=exprs; %prec STAR  {
-        Ast.BinOpExpr {lvalue=x; op=Ast.MulOp; rvalue=y; type'=Ast.NoneType; pos=(pos $loc)} }
-    | x=exprs; SLASH y=exprs; %prec SLASH {
-        Ast.BinOpExpr {lvalue=x; op=Ast.DivOp; rvalue=y; type'=Ast.NoneType; pos=(pos $loc)} }
-    | x=exprs; DOT y=exprs; %prec DOT {
-        Ast.BinOpExpr {lvalue=x; op=Ast.DotOp; rvalue=y; type'=Ast.NoneType; pos=(pos $loc)} }
-    | x=conds; { x }
+    | x=exprs; PLUS  y=exprs; %prec PLUS  {()}
+    | x=exprs; MINUS y=exprs; %prec MINUS {()}
+    | x=exprs; STAR  y=exprs; %prec STAR  {()}
+    | x=exprs; SLASH y=exprs; %prec SLASH {()}
+    | x=exprs; DOT y=exprs; %prec DOT {()}
+    | x=conds; {()}
 
 unops:
-    | PLUS x=exprs; %prec UPLUS {
-         Ast.UnOpExpr {value=x; op=Ast.PosOp; type'=Ast.NoneType; pos=(pos $loc)} }
-    | MINUS x=exprs; %prec UMINUS {
-        Ast.UnOpExpr {value=x; op=Ast.NegOp; type'=Ast.NoneType; pos=(pos $loc)} }
-    | NOT x=exprs; %prec NOT {
-        Ast.UnOpExpr {value=x; op=Ast.NotOp; type'=Ast.NoneType; pos=(pos $loc)} }
-    | AMPERSAND x=exprs; %prec UCONREF {
-        Ast.UnOpExpr {value=x; op=Ast.ConRefOp; type'=Ast.NoneType; pos=(pos $loc)} }
-    | MUT AMPERSAND x=exprs; %prec UMUTREF {
-        Ast.UnOpExpr {value=x; op=Ast.MutRefOp; type'=Ast.NoneType; pos=(pos $loc)} }
-    | STAR x=exprs; %prec UMUTREF {
-        Ast.UnOpExpr {value=x; op=Ast.MutRefOp; type'=Ast.NoneType; pos=(pos $loc)} }
-    | EXCLAMATION x=exprs; %prec UDEREF {
-        Ast.UnOpExpr {value=x; op=Ast.DerefOp; type'=Ast.NoneType; pos=(pos $loc)} }
+    | PLUS x=exprs; %prec UPLUS {()}
+    | MINUS x=exprs; %prec UMINUS {()}
+    | NOT x=exprs; %prec NOT {()}
+    | AMPERSAND x=exprs; %prec UCONREF {()}
+    | MUT AMPERSAND x=exprs; %prec UMUTREF {()}
+    | STAR x=exprs; %prec UMUTREF {()}
+    | EXCLAMATION x=exprs; %prec UDEREF {()}
 
 conds:
-    | x=exprs; EQ y=exprs; %prec EQ {
-        Ast.BinOpExpr {lvalue=x; op=Ast.EqOp; rvalue=y; type'=Ast.NoneType; pos=(pos $loc)} }
-    | x=exprs; NE y=exprs; %prec NE {
-        Ast.BinOpExpr {lvalue=x; op=Ast.NeOp; rvalue=y; type'=Ast.NoneType; pos=(pos $loc)} }
-    | x=exprs; LE y=exprs; %prec LE {
-        Ast.BinOpExpr {lvalue=x; op=Ast.LeOp; rvalue=y; type'=Ast.NoneType; pos=(pos $loc)} }
-    | x=exprs; GE y=exprs; %prec GE {
-        Ast.BinOpExpr {lvalue=x; op=Ast.GeOp; rvalue=y; type'=Ast.NoneType; pos=(pos $loc)} }
-    | x=exprs; LT y=exprs; %prec LT {
-        Ast.BinOpExpr {lvalue=x; op=Ast.LtOp; rvalue=y; type'=Ast.NoneType; pos=(pos $loc)} }
-    | x=exprs; GT y=exprs; %prec GT {
-        Ast.BinOpExpr {lvalue=x; op=Ast.GtOp; rvalue=y; type'=Ast.NoneType; pos=(pos $loc)} }
+    | x=exprs; EQ y=exprs; %prec EQ {()}
+    | x=exprs; NE y=exprs; %prec NE {()}
+    | x=exprs; LE y=exprs; %prec LE {()}
+    | x=exprs; GE y=exprs; %prec GE {()}
+    | x=exprs; LT y=exprs; %prec LT {()}
+    | x=exprs; GT y=exprs; %prec GT {()}
 
 compound:
-    | x=primary; { x }
-    | AT x=ifexprs; { x }
-    | AT x=blocks; {
-        Ast.BlockExpr {block=x; type'=Ast.NoneType; pos=(pos $loc)} }
+    | x=primary; {()}
+    | AT x=ifexprs; {()}
+    | AT x=blocks; {()}
 
 primary:
-    | x=terms; {
-        Ast.TerminalExpr {value=x; type'=Ast.NoneType; pos=(pos $loc)} }
-    | i=id; LPAREN a=seplist(COMMA,exprs); RPAREN {
-        Ast.InvokeExpr {value=i; args=a; type'=Ast.NoneType; pos=(pos $loc)} }
+    | x=terms; {()}
+    | i=id; LPAREN a=seplist(COMMA,exprs); RPAREN {()}
 
 ifstmts:
-    | IF c=conds; b=blocks; o=option(elsebranch); {
-        Ast.IfStmt {expr=Ast.IfExpr {
-            cond=c; block=b; other=o; is_stmt=true; type'=Ast.NoneType; pos=(pos $loc)}; pos=(pos $loc)} }
+    | IF c=conds; b=blocks; o=option(elsebranch); {()}
 ifexprs:
-    | IF c=conds; b=blocks; o=option(elsebranch); {
-        Ast.IfExpr {cond=c; block=b; other=o; is_stmt=false; type'=Ast.NoneType; pos=(pos $loc)} }
+    | IF c=conds; b=blocks; o=option(elsebranch); {()}
 elseifexprs:
-    | ELSE IF c=exprs; b=blocks; o=option(elsebranch); {
-        Ast.ElseIfExpr {cond=c; block=b; other=o; type'=Ast.NoneType; pos=(pos $loc)} }
+    | ELSE IF c=exprs; b=blocks; o=option(elsebranch); {()}
 elseexprs:
-    | ELSE b=blocks; {
-        Ast.ElseExpr {block=b; type'=Ast.NoneType; pos=(pos $loc)} }
+    | ELSE b=blocks; {()}
 elsebranch:
-    | x=elseifexprs; { x }
-    | x=elseexprs; { x }
+    | x=elseifexprs; {()}
+    | x=elseexprs; {()}
 
 terms:
-    | LPAREN RPAREN { Ast.UnitVal }
-    | UNDEFINED { Ast.UndefinedVal }
-    | x=INTVAL; { Ast.IntVal {value=x} }
-    | x=FLOATVAL; { Ast.FloatVal {value=x} }
-    | x=id; { Ast.IdVal {value=x} }
-    | AT LPAREN x=septuple(COMMA,exprs); RPAREN { Ast.TupleVal {value=x} }
-    | x=bools; { Ast.BoolVal {value=x} }
+    | LPAREN RPAREN {()}
+    | UNDEFINED {()}
+    | x=INTVAL; {()}
+    | x=FLOATVAL; {()}
+    | x=id; {()}
+    | AT LPAREN x=septuple(COMMA,exprs); RPAREN {()}
+    | x=bools; {()}
 
 bools:
-    | TRUE { true }
-    | FALSE { false }
+    | TRUE {()}
+    | FALSE {()}
 
 args:
-    | s=states; h=shadow; n=id; t=types; {
-        Ast.Var {name=n; state=s; shadow=h; type'=t} }
+    | s=states; h=shadow; n=id; t=types; {()}
 
 vars:
-    | s=states; h=shadow; n=id; t=option(types); {
-        Ast.Var {
-            name=n; state=s; shadow=h;
-            type'=(match t with | Some x -> x | None -> Ast.NoneType )} }
+    | s=states; h=shadow; n=id; t=option(types); {()}
 
 rtypes:
-    | { Ast.UnitType }
-    | t=types; { t }
+    | {()}
+    | t=types; {()}
 
 types:
-    | LPAREN RPAREN { Ast.UnitType }
-    | INT { Ast.IntType }
-    | FLOAT { Ast.FloatType }
-    | LPAREN t=septuple(COMMA,types); RPAREN { Ast.TupleType { types=t; } }
+    | LPAREN RPAREN {()}
+    | INT {()}
+    | FLOAT {()}
+    | LPAREN t=septuple(COMMA,types); RPAREN {()}
 
 states:
-    | { Ast.ConState }
-    | CON { Ast.ConState }
-    | MUT { Ast.MutState }
-    | SET { Ast.SetState }
+    | {()}
+    | CON {()}
+    | MUT {()}
+    | SET {()}
 
 id:
-    | i=IDVAL; { Ast.Id {value=i; pos=(pos $loc)} }
+    | i=IDVAL; {()}
 
 shadow:
-    | { false }
-    | PLUS { true }
+    | {()}
+    | PLUS {()}
 
 seplist(SEP, NODE):
-    | { [] }
-    | x=NODE; { [x] }
-    | x=NODE; SEP y=seplist(SEP,NODE); { x::y }
+    | {()}
+    | x=NODE; {()}
+    | x=NODE; SEP y=seplist(SEP,NODE); {()}
 
 septuple(SEP, NODE):
-    | x=NODE; SEP y=NODE; { x::[y] }
-    | x=NODE; SEP y=septuple(SEP,NODE); { x::y }
+    | x=NODE; SEP y=NODE; {()}
+    | x=NODE; SEP y=septuple(SEP,NODE); {()}
